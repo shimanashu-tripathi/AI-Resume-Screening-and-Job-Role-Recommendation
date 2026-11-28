@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Resume Screener & Skill Gap Analyzer</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; padding: 40px 20px; }
+    .container { max-width: 780px; margin: auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    h1 { margin-top: 0; color: #1e293b; }
+    .company-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .company-box h3 { margin: 0 0 10px 0; font-size: 16px; color: #0f172a; }
+    input[type="text"], textarea { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-family: inherit; }
+    .upload-box { display: flex; gap: 12px; margin: 16px 0; padding: 20px; border: 2px dashed #cbd5e1; border-radius: 8px; align-items: center; }
+    button { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:disabled { background: #94a3b8; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-top: 16px; }
+    .score { font-size: 20px; font-weight: bold; color: #16a34a; }
+    .xai-box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 10px 12px; margin: 10px 0; font-size: 14px; color: #1e3a8a; }
+    .gap { color: #dc2626; }
+    .suggestions { background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 12px; margin-top: 10px; }
+    .suggestions ul { margin: 8px 0 0 18px; padding: 0; }
+    .suggestions li { margin-bottom: 6px; font-size: 14px; color: #334155; }
+    .boost { background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Resume Screening & Skill Gap Analyzer</h1>
+
+    <div class="company-box">
+      <h3>Company Job Requirements (Optional - Leave blank for default roles)</h3>
+      <input type="text" id="companyRole" placeholder="Job Role (e.g., Backend Python Developer)" />
+      <input type="text" id="companySkills" placeholder="Required Skills comma-separated (e.g., python, fastapi, sql, docker, git)" />
+      <textarea id="companyJd" rows="2" placeholder="Job Description (Optional - paste JD summary here)"></textarea>
+    </div>
+
+    <div class="upload-box">
+      <input type="file" id="resumeFile" accept=".pdf" />
+      <button id="analyzeBtn" onclick="uploadResume()">Analyze Resume</button>
+    </div>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    async function uploadResume() {
+      const fileInput = document.getElementById("resumeFile");
+      if (!fileInput.files.length) return alert("Pehle ek PDF resume select karein!");
+
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true;
+      btn.innerText = "Analyzing...";
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("company_role", document.getElementById("companyRole").value);
+      formData.append("company_skills", document.getElementById("companySkills").value);
+      formData.append("company_jd", document.getElementById("companyJd").value);
+
+      try {
+        const res = await fetch("http://localhost:8000/api/screen", { method: "POST", body: formData });
+        const data = await res.json();
+
+        document.getElementById("results").innerHTML = data.recommendations.map(r => `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between;">
+              <strong>${r.role}</strong>
+              <span class="score">${r.final_score}% Match</span>
+            </div>
+            <div class="xai-box"><strong>Why this score (XAI):</strong> ${r.explanation}</div>
+            <p><strong>Matched Skills:</strong> ${r.matched_skills.join(", ") || "None"}</p>
+            <p class="gap"><strong>Missing Skills (Skill Gap):</strong> ${r.missing_skills.join(", ") || "All skills met!"}</p>
+            ${r.suggestions.length ? `
+              <div class="suggestions">
+                <strong>Recommended Action Plan to Bridge Skill Gap:</strong>
+                <ul>
+                  ${r.suggestions.map(s => `
+                    <li><strong>${s.skill.toUpperCase()}</strong> <span class="boost">${s.score_boost}</span>: ${s.tip}</li>
+                  `).join("")}
+                </ul>
+              </div>
+            ` : ""}
+          </div>
+        `).join("");
+      } catch (err) {
+        alert("Backend connect nahi hua! Check karein ki VS Code mein Python server chal raha hai.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Analyze Resume";
+      }
+    }
+  </script>
+</body>
+</html>
