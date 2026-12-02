@@ -5,6 +5,7 @@ pandas
 numpy
 nltk
 shap
+plotly
 fastapi
 uvicorn
 streamlit==1.40.0
