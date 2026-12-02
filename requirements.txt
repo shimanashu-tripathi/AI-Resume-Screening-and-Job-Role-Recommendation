@@ -7,3 +7,10 @@ nltk
 shap
 fastapi
 uvicorn
+streamlit==1.40.0
+pandas==2.2.3
+numpy==1.26.4
+scikit-learn==1.5.2
+PyPDF2==3.0.1
+python-docx==1.1.2
+pyarrow==17.0.0
